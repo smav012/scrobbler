@@ -1,0 +1,44 @@
+SCROBBLER (test version)
+
+Sends what you play on Apple Music to Last.fm.
+Needs a Mac with Apple silicon (M1 or newer) and macOS 15 or newer.
+
+
+OPENING IT THE FIRST TIME
+
+1. Drag Scrobbler onto the Applications folder next to it, then open it
+   from Applications.
+2. Your Mac will say it can't check the app. Click Done.
+3. Open System Settings > Privacy & Security, scroll down, and click
+   Open Anyway next to Scrobbler.
+4. If it asks to control the Music app, click Allow. That's how it sees
+   what's playing.
+
+
+SIGNING IN
+
+Last.fm: in Settings, click Sign In, then Create a Key. Any name works.
+Paste the API key and shared secret, then approve it in your browser.
+
+Apple Music: click Sign In and use Apple's own page. This is only needed
+for songs you play on your phone. It isn't officially supported by Apple
+and could stop working. Skip it if you'd rather not.
+
+Turn off any other Apple Music scrobbler first, or songs may count twice.
+
+
+GOOD TO KNOW
+
+- A song counts after 40% of it, or 4 minutes.
+- Songs played on your phone while this Mac is off or asleep are listed
+  under "Not sure" and aren't sent.
+- Closing the window keeps it running in the menu bar.
+- It opens by itself when you log in. You can turn that off in Settings.
+- To remove it: Settings > Quit and Stop Scrobbling, then delete the app
+  and the folder .cache/scrobbler in your home folder.
+
+
+WHAT TO TELL SEENA
+
+Songs that were missed, sent twice, or sent when you skipped them, with
+the time and whether it was on your phone or Mac.
