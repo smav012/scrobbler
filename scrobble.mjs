@@ -63,6 +63,10 @@ const MUSIC = `function run(argv) {
   const q = app.libraryPlaylists[0].tracks.whose({ playedDate: { _greaterThan: new Date(Number(argv[0])) } });
   const id = q.persistentID(), name = q.name(), artist = q.artist(), album = q.album(), ms = q.duration(), end = q.playedDate(), count = q.playedCount();
   out.tracks = id.map((v, i) => ({ id: v, name: name[i], artist: artist[i], album: album[i], ms: ms[i] * 1000, end: end[i].getTime(), count: count[i] }));
+  // Each column above is its own request to Music. If a song finishes in between, the columns stop lining up
+  // and songs get each other's play counts, so read the ones that matter again and make sure nothing moved.
+  out.steady = [q.persistentID(), q.playedCount(), q.persistentID()].every((v, i) => String(v) === String(i === 1 ? count : id))
+    && [name, artist, album, ms, end, count].every(v => v.length === id.length);
   return JSON.stringify(out);
 }`;
 
@@ -77,9 +81,16 @@ async function ask(url, options = {}) {
 
 async function readMac(since) {
   try { await run('pgrep', ['-x', 'Music']); } catch { return null; }
-  const { stdout } = await run('osascript', ['-l', 'JavaScript', '-e', MUSIC, String(since)], { timeout: 40e3, maxBuffer: 1 << 25 });
-  return JSON.parse(stdout);
+  for (let i = 0; i < 3; i++) {
+    const { stdout } = await run('osascript', ['-l', 'JavaScript', '-e', MUSIC, String(since)], { timeout: 40e3, maxBuffer: 1 << 25 });
+    const read = JSON.parse(stdout);
+    if (read.steady) return read;
+  }
+  return null;
 }
+
+// Second guard against a bad reading: many songs jumping by several plays at once isn't listening.
+export const looksWrong = (tracks, counts) => tracks.filter(t => t.count - (counts[t.id] ?? t.count) > 2).length > 5;
 
 const hasApple = () => existsSync(APPLE) || existsSync(LOGIN);
 
@@ -614,7 +625,9 @@ async function check() {
   let playing = null;
 
   if (mac) {
-    if (state.macReady) fresh.push(...fromMac(state, fromLibrary(mac.tracks.filter(t => t.id in state.counts || t.end > state.since - 10 * MIN), state.counts)));
+    const wrong = looksWrong(mac.tracks, state.counts);
+    if (wrong) console.log(dim('Play counts jumped for many songs at once, so none of those were sent.'));
+    if (state.macReady && !wrong) fresh.push(...fromMac(state, fromLibrary(mac.tracks.filter(t => t.id in state.counts || t.end > state.since - 10 * MIN), state.counts)));
     for (const t of mac.tracks) state.counts[t.id] = t.count;
     state.macReady = true;
     state.since = now;
