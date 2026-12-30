@@ -213,6 +213,19 @@ async function isLoved(track, artist) {
   return j.track?.userloved === '1';
 }
 
+async function playCounts(track, artist) {
+  if (!USER || !KEY) return {};
+  const get = async params => {
+    const r = await ask(`${API}?${new URLSearchParams({ username: USER, autocorrect: 1, api_key: KEY, format: 'json', ...params })}`);
+    const j = await r.json();
+    if (j.error && j.error !== 6) throw Error(`Last.fm: ${j.message}`);
+    return j;
+  };
+  const [song, by] = await Promise.all([get({ method: 'track.getInfo', track, artist }), get({ method: 'artist.getInfo', artist })]);
+  const count = v => v == null || v === '' ? undefined : Number(v);
+  return { song: count(song.track?.userplaycount), artist: count(by.artist?.stats?.userplaycount) };
+}
+
 async function signIn() {
   let hidden = false;
   const output = new Writable({ write(chunk, _, next) { if (!hidden) process.stdout.write(chunk); next(); } });
@@ -801,6 +814,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else if (cmd === 'save-apple') { await saveApple(); console.log('done'); }
   else if (cmd === 'forget-apple') { rmSync(APPLE, { force: true }); console.log('done'); }
   else if (cmd === 'history') console.log(JSON.stringify(await history(Number(n) || 200)));
+  else if (cmd === 'plays') console.log(JSON.stringify(await playCounts(n, by)));
   else if (cmd === 'loved') console.log(await isLoved(n, by) ? 'yes' : 'no');
   else if (cmd === 'love' || cmd === 'unlove') {
     if (!account) throw Error('Sign in to Last.fm first.');

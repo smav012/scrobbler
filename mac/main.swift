@@ -19,6 +19,11 @@ struct Alert: Decodable {
     let text: String
 }
 
+struct PlayCounts: Decodable {
+    let song: Int?
+    let artist: Int?
+}
+
 struct Accounts: Decodable {
     let apple: String
     let ownApple: Bool
@@ -284,6 +289,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
     var tried = false
     @Published var loved: Bool?
     var lovedSong = ""
+    @Published var plays: PlayCounts?
+    var playsSong = ""
+    var playsKey = ""
     @Published var macSong: (name: String, artist: String)?
     let styles = ["Icon Only", "Song", "Song and Artist"]
     var style: Int {
@@ -425,6 +433,20 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         }
     }
 
+    func checkPlays() {
+        guard let now else { return }
+        let song = now.name + "\n" + now.artist
+        let key = song + "\n\(status?.total ?? 0)"
+        if key == playsKey { return }
+        playsKey = key
+        if song != playsSong { plays = nil }
+        playsSong = song
+        ask(["plays", now.name, now.artist]) { answer in
+            guard self.playsKey == key else { return }
+            if let answer, let counts = try? JSONDecoder().decode(PlayCounts.self, from: Data(answer.utf8)) { self.plays = counts } else { self.playsKey = "" }
+        }
+    }
+
     func toggleLove() {
         guard let now, let before = loved else { return }
         let song = lovedSong
@@ -453,6 +475,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelega
         if scrobbler?.isRunning != true, !tried || age > 60 { start() }
         tried = true
         if popover.isShown || window?.isVisible == true { checkLoved() }
+        if window?.isVisible == true { checkPlays() }
         if window?.isVisible == true { loadHistory() }
         stale = age > 180 ? stale + 1 : 0
         if stale == 60 { tell(Alert(id: "stopped \(Int(Date().timeIntervalSince1970 / 3600))", title: "The scrobbler has stopped", text: "Quit and reopen Scrobbler to start it again.")) }

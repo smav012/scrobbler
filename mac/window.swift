@@ -239,6 +239,24 @@ struct WindowView: View {
         .font(.system(size: 13, weight: .medium)).monospacedDigit()
     }
 
+    func played(_ value: Int, _ word: String) -> some View {
+        HStack(spacing: 4) {
+            if value == 0 { Text("First \(word) play").foregroundStyle(look.soft) } else {
+                Text(number(value)).foregroundStyle(look.text)
+                Text(value == 1 ? "\(word) play" : "\(word) plays").foregroundStyle(look.soft)
+            }
+        }
+        .font(.system(size: 12, weight: .medium)).monospacedDigit().lineLimit(1).fixedSize()
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder var counts: some View {
+        if app.now != nil, let plays = app.plays {
+            if let song = plays.song { played(song, "song") }
+            if let artist = plays.artist { played(artist, "artist") }
+        }
+    }
+
     func thick(_ words: String, _ lines: Int) -> some View {
         Text(words).font(.system(size: 21, weight: .heavy)).foregroundStyle(look.text).lineLimit(lines).multilineTextAlignment(.leading)
     }
@@ -315,7 +333,10 @@ struct WindowView: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 16) {
                 Jewel(link: app.nowArt, size: 260)
-                HStack(alignment: .center, spacing: 12) { title(); Spacer(minLength: 0); heart }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .center, spacing: 12) { title(); Spacer(minLength: 0); heart }
+                    HStack(spacing: 14) { counts }.frame(height: 16)
+                }
                 Spacer(minLength: 0)
                 HStack(spacing: 12) {
                     Badge(size: look.glow.isEmpty ? 60 : 56, ring: !look.glow.isEmpty, link: app.status?.photo, look: look)
@@ -353,7 +374,7 @@ struct WindowView: View {
         VStack(spacing: 0) {
             HStack(alignment: .top, spacing: 16) {
                 Jewel(link: app.nowArt, size: 132)
-                VStack(alignment: .leading, spacing: 0) { title(); Spacer(minLength: 6); heart }.frame(height: 132)
+                VStack(alignment: .leading, spacing: 0) { title(); Spacer(minLength: 6); HStack(spacing: 10) { heart; VStack(alignment: .leading, spacing: 3) { counts } } }.frame(height: 132)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 20)
@@ -496,6 +517,7 @@ extension App {
         status = readStatus() ?? status
         loadHistory(force: true)
         checkLoved()
+        checkPlays()
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -631,6 +653,7 @@ func drawWindow(_ file: String, _ size: String, _ look: String, _ mode: String) 
     sample.status = readStatus()
     sample.loadHistory(force: true)
     sample.checkLoved()
+    sample.checkPlays()
     let window = sample.makeWindow()
     window.appearance = NSAppearance(named: mode == "Dark" ? .darkAqua : .aqua)
     sample.window = window
